@@ -17,6 +17,9 @@
   .champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.2rem 1.5rem; }
   label { display: block; margin-top: 0.8rem; font-weight: bold; }
   input, select { width: 100%; padding: 0.5rem; box-sizing: border-box; font-size: 1rem; }
+  .choix-format { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+  .choix-format button { flex: 1; padding: 0.6rem; font-size: 1rem; cursor: pointer; }
+  .choix-format button[aria-pressed="true"] { background: #1e4f8a; color: white; border: 2px solid #1e4f8a; }
   #resultat { margin-top: 1.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.5rem; align-items: start; }
   #resultat > .erreur { grid-column: 1 / -1; }
   .erreur { color: #b00020; }
@@ -34,20 +37,28 @@
 
 <div class="champs">
   <div>
-    <label>Compteur de départ (décimal ou h:min)</label>
-    <input id="debut" placeholder="ex : 3560.93 ou 3560:56" autocomplete="off">
+    <label>Format des compteurs</label>
+    <div class="choix-format" role="group" aria-label="Format des compteurs">
+      <button type="button" id="formatDecimal" aria-pressed="true">Décimal</button>
+      <button type="button" id="formatHM" aria-pressed="false">HHHH:MM</button>
+    </div>
+  </div>
+
+  <div>
+    <label>Compteur de départ</label>
+    <input id="debut" placeholder="ex : 3560.93" autocomplete="off">
   </div>
   <div>
-    <label>Compteur de fin (décimal ou h:min)</label>
-    <input id="fin" placeholder="ex : 3562.13 ou 3562:08" autocomplete="off">
+    <label>Compteur de fin</label>
+    <input id="fin" placeholder="ex : 3562.13" autocomplete="off">
   </div>
   <div>
     <label>Heure de mise en route (UTC, 24 h)</label>
-    <input id="miseEnRoute" inputmode="numeric" placeholder="ex : 830 ou 0830" maxlength="5" autocomplete="off">
+    <input id="miseEnRoute" inputmode="numeric" placeholder="HHMM ex : 0830" maxlength="4" autocomplete="off">
   </div>
   <div>
     <label>Heure de départ (UTC, 24 h)</label>
-    <input id="depart" inputmode="numeric" placeholder="ex : 915 ou 0915" maxlength="5" autocomplete="off">
+    <input id="depart" inputmode="numeric" placeholder="HHMM ex : 0915" maxlength="4" autocomplete="off">
   </div>
   <div>
     <label>Date (JJ-MM-AAAA)</label>
@@ -67,6 +78,7 @@
 
 <script>
 const PAUSE_MIN = 18;
+let formatCompteur = 'decimal';
 
 // Icône générée automatiquement pour l'écran d'accueil
 (function () {
@@ -84,18 +96,30 @@ const PAUSE_MIN = 18;
 })();
 
 function parseCompteur(txt) {
-  txt = txt.trim().replace(',', '.');
+  txt = txt.trim();
   if (txt === '') return null;
-  if (txt.includes(':')) {
-    const p = txt.split(':');
-    if (p.length !== 2) return NaN;
-    const h = parseFloat(p[0]);
-    const m = p[1] === '' ? 0 : parseFloat(p[1]);
-    if (isNaN(h) || isNaN(m) || h < 0 || m < 0 || m >= 60) return NaN;
+
+  if (formatCompteur === 'hm') {
+    // En mode HHHH:MM, les caractères :, . et , séparent heures et minutes.
+    const parties = txt.split(/[:.,]/);
+    if (parties.length !== 2 ||
+        !/^\d+$/.test(parties[0]) ||
+        !/^\d{1,2}$/.test(parties[1])) {
+      return NaN;
+    }
+
+    const h = Number(parties[0]);
+    const m = Number(parties[1]);
+    if (m >= 60) return NaN;
     return h * 60 + m;
   }
-  const h = parseFloat(txt);
-  if (isNaN(h) || h < 0) return NaN;
+
+  // En mode décimal, le point ou la virgule est le séparateur décimal.
+  const valeur = txt.replace(',', '.');
+  if (!/^\d+(?:\.\d+)?$/.test(valeur)) return NaN;
+
+  const h = Number(valeur);
+  if (!Number.isFinite(h) || h < 0) return NaN;
   return h * 60;
 }
 
@@ -106,7 +130,7 @@ function parseHeure(txt) {
   let h;
   let m;
 
-  // Saisie compacte sur 3 ou 4 chiffres : 830 ou 0830 = 08:30.
+  // Saisie en 3 ou 4 chiffres : 830 ou 0830 signifie 08:30.
   if (/^\d{3,4}$/.test(txt)) {
     h = Number(txt.slice(0, -2));
     m = Number(txt.slice(-2));
@@ -188,7 +212,7 @@ function calculer() {
 
   if (d === null || f === null) { out.innerHTML = ''; return; }
   if (isNaN(d) || isNaN(f)) {
-    out.innerHTML = '<span class="erreur">Compteur invalide (minutes entre 0 et 59).</span>';
+    out.innerHTML = '<span class="erreur">Compteur invalide. Vérifiez le format sélectionné.</span>';
     return;
   }
   if (f < d) {
@@ -196,7 +220,7 @@ function calculer() {
     return;
   }
   if ((mer !== null && isNaN(mer)) || (dep !== null && isNaN(dep))) {
-    out.innerHTML = '<span class="erreur">Heure invalide. Saisissez 3 ou 4 chiffres (ex. 830 ou 0830), ou HH:MM.</span>';
+    out.innerHTML = '<span class="erreur">Heure invalide. Saisissez 3 ou 4 chiffres, par exemple 830 ou 0830.</span>';
     return;
   }
   if (dateP !== null && !Array.isArray(dateP)) {
@@ -224,6 +248,30 @@ function calculer() {
 
   out.innerHTML = html;
 }
+
+function choisirFormat(format) {
+  formatCompteur = format;
+
+  const decimalActif = format === 'decimal';
+  document.getElementById('formatDecimal')
+    .setAttribute('aria-pressed', String(decimalActif));
+  document.getElementById('formatHM')
+    .setAttribute('aria-pressed', String(!decimalActif));
+
+  const exemple = decimalActif
+    ? 'ex : 3560.93'
+    : 'ex : 3560:56, 3560.56 ou 3560,56';
+
+  document.getElementById('debut').placeholder = exemple;
+  document.getElementById('fin').placeholder = exemple;
+
+  calculer();
+}
+
+document.getElementById('formatDecimal')
+  .addEventListener('click', () => choisirFormat('decimal'));
+document.getElementById('formatHM')
+  .addEventListener('click', () => choisirFormat('hm'));
 
 (function () {
   const n = new Date();
