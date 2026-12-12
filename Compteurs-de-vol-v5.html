@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Compteurs">
+<meta name="theme-color" content="#1e4f8a">
+<link id="icone" rel="apple-touch-icon" href="">
+<title>Calcul de compteurs</title>
+<style>
+  html { font-size: clamp(16px, 1.4vw, 28px); -webkit-text-size-adjust: 100%; }
+  body { font-family: Arial, sans-serif; margin: 0; padding: 1rem 2vw; width: 100%; box-sizing: border-box; }
+  h2 { margin: 0 0 0.5rem; }
+  .champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.2rem 1.5rem; }
+  label { display: block; margin-top: 0.8rem; font-weight: bold; }
+  input, select { width: 100%; padding: 0.5rem; box-sizing: border-box; font-size: 1rem; }
+  .choix-format { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+  .choix-format button { flex: 1; padding: 0.6rem; font-size: 1rem; cursor: pointer; }
+  .choix-format button[aria-pressed="true"] { background: #1e4f8a; color: white; border: 2px solid #1e4f8a; }
+  #resultat { margin-top: 1.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.5rem; align-items: start; }
+  #resultat > .erreur { grid-column: 1 / -1; }
+  .erreur { color: #b00020; }
+  table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; background: #f0f4f8; font-size: 1rem; }
+  th, td { border: 1px solid #c5ced8; padding: 0.5rem 0.7rem; text-align: center; }
+  th { background: #dde5ee; }
+  td:first-child { text-align: left; font-weight: bold; }
+  tr.total td { background: #e4eef8; }
+  tr.vol td { background: #fff3c4; }
+  tr.moteur td { background: #d6e8fa; }
+</style>
+</head>
+<body>
+<h2>Calcul de compteurs</h2>
+
+<div class="champs">
+  <div>
+    <label>Format des compteurs</label>
+    <div class="choix-format" role="group" aria-label="Format des compteurs">
+      <button type="button" id="formatDecimal" aria-pressed="true">Décimal</button>
+      <button type="button" id="formatHM" aria-pressed="false">HHHH:MM</button>
+    </div>
+  </div>
+
+  <div>
+    <label>Compteur de départ</label>
+    <input id="debut" inputmode="decimal" placeholder="ex : 3560.93" autocomplete="off">
+  </div>
+  <div>
+    <label>Compteur de fin</label>
+    <input id="fin" inputmode="decimal" placeholder="ex : 3562.13" autocomplete="off">
+  </div>
+  <div>
+    <label>Heure de mise en route (UTC, 24 h)</label>
+    <input id="miseEnRoute" inputmode="numeric" placeholder="HHMM ex : 0830" maxlength="4" autocomplete="off">
+  </div>
+  <div>
+    <label>Heure de départ (UTC, 24 h)</label>
+    <input id="depart" inputmode="numeric" placeholder="HHMM ex : 0915" maxlength="4" autocomplete="off">
+  </div>
+  <div>
+    <label>Date (JJ-MM-AAAA)</label>
+    <input id="date" inputmode="numeric" placeholder="JJ-MM-AAAA ex : 15-07-2025" maxlength="10" autocomplete="off">
+  </div>
+  <div>
+    <label>Heure locale</label>
+    <select id="mode">
+      <option value="auto">Automatique (selon la date)</option>
+      <option value="1">Hiver (UTC+1)</option>
+      <option value="2">Été (UTC+2)</option>
+    </select>
+  </div>
+</div>
+
+<div id="resultat"></div>
+
+<script>
+const PAUSE_MIN = 18;
+let formatCompteur = 'decimal';
+
+// Icône générée automatiquement pour l'écran d'accueil
+(function () {
+  const c = document.createElement('canvas');
+  c.width = c.height = 180;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1e4f8a';
+  g.fillRect(0, 0, 180, 180);
+  g.fillStyle = '#fff3c4';
+  g.font = 'bold 84px Arial';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('HM', 90, 95);
+  document.getElementById('icone').href = c.toDataURL('image/png');
+})();
+
+function parseCompteur(txt) {
+  txt = txt.trim();
+  if (txt === '') return null;
+
+  if (formatCompteur === 'hm') {
+    // En mode HHHH:MM, les caractères :, . et , séparent heures et minutes.
+    const parties = txt.split(/[:.,]/);
+    if (parties.length !== 2 ||
+        !/^\d+$/.test(parties[0]) ||
+        !/^\d{1,2}$/.test(parties[1])) {
+      return NaN;
+    }
+
+    const h = Number(parties[0]);
+    const m = Number(parties[1]);
+    if (m >= 60) return NaN;
+    return h * 60 + m;
+  }
+
+  // En mode décimal, le point ou la virgule est le séparateur décimal.
+  const valeur = txt.replace(',', '.');
+  if (!/^\d+(?:\.\d+)?$/.test(valeur)) return NaN;
+
+  const h = Number(valeur);
+  if (!Number.isFinite(h) || h < 0) return NaN;
+  return h * 60;
+}
+
+function parseHeure(txt) {
+  txt = txt.trim();
+  if (txt === '') return null;
+
+  let h;
+  let m;
+
+  // Saisie en 3 ou 4 chiffres : 830 ou 0830 signifie 08:30.
+  if (/^\d{3,4}$/.test(txt)) {
+    h = Number(txt.slice(0, -2));
+    m = Number(txt.slice(-2));
+  } else {
+    // Le format HH:MM reste accepté.
+    const r = /^(\d{1,2}):(\d{2})$/.exec(txt);
+    if (!r) return NaN;
+    h = Number(r[1]);
+    m = Number(r[2]);
+  }
+
+  if (h > 23 || m > 59) return NaN;
+  return h * 60 + m;
+}
+
+function parseDate(txt) {
+  txt = txt.trim();
+  if (txt === '') return null;
+  const r = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(txt);
+  if (!r) return NaN;
+  const j = +r[1], m = +r[2], a = +r[3];
+  const t = new Date(Date.UTC(a, m - 1, j));
+  if (t.getUTCFullYear() !== a || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== j) return NaN;
+  return [a, m, j];
+}
+
+function decimal(min) { return (min / 60).toFixed(2) + ' h'; }
+
+function formatHM(min) {
+  min = Math.round(min);
+  return Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') + ' m';
+}
+
+function formatHeure(min) {
+  min = Math.round(min);
+  const jours = Math.floor(min / 1440);
+  const r = ((min % 1440) + 1440) % 1440;
+  const h = String(Math.floor(r / 60)).padStart(2, '0');
+  const m = String(r % 60).padStart(2, '0');
+  const j = jours === 0 ? '' : ' (' + (jours > 0 ? '+' : '') + jours + ' j)';
+  return h + ':' + m + j;
+}
+
+function dernierDimancheUTC(annee, mois) {
+  const d = new Date(Date.UTC(annee, mois + 1, 0, 1, 0, 0));
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.getTime();
+}
+
+function decalageLocal(dateP) {
+  const mode = document.getElementById('mode').value;
+  if (mode !== 'auto') return +mode;
+  if (!dateP) return 1;
+  const t = Date.UTC(dateP[0], dateP[1] - 1, dateP[2], 12, 0, 0);
+  const debutEte = dernierDimancheUTC(dateP[0], 2);
+  const finEte = dernierDimancheUTC(dateP[0], 9);
+  return (t >= debutEte && t < finEte) ? 2 : 1;
+}
+
+function ligneCompteur(libelle, min, cls) {
+  return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + libelle + '</td><td>' +
+         decimal(min) + '</td><td>' + formatHM(min) + '</td></tr>';
+}
+
+function ligneHeure(libelle, minUTC, off, cls) {
+  const c = cls ? ' class="' + cls + '"' : '';
+  if (minUTC === null) return '<tr' + c + '><td>' + libelle + '</td><td>—</td><td>—</td></tr>';
+  return '<tr' + c + '><td>' + libelle + '</td><td>' + formatHeure(minUTC) + '</td><td>' +
+         formatHeure(minUTC + off * 60) + '</td></tr>';
+}
+
+function calculer() {
+  const out = document.getElementById('resultat');
+  const d = parseCompteur(document.getElementById('debut').value);
+  const f = parseCompteur(document.getElementById('fin').value);
+  const mer = parseHeure(document.getElementById('miseEnRoute').value);
+  const dep = parseHeure(document.getElementById('depart').value);
+  const dateP = parseDate(document.getElementById('date').value);
+
+  if (d === null || f === null) { out.innerHTML = ''; return; }
+  if (isNaN(d) || isNaN(f)) {
+    out.innerHTML = '<span class="erreur">Compteur invalide. Vérifiez le format sélectionné.</span>';
+    return;
+  }
+  if (f < d) {
+    out.innerHTML = '<span class="erreur">Le compteur de fin est inférieur au compteur de départ.</span>';
+    return;
+  }
+  if ((mer !== null && isNaN(mer)) || (dep !== null && isNaN(dep))) {
+    out.innerHTML = '<span class="erreur">Heure invalide. Saisissez 3 ou 4 chiffres, par exemple 830 ou 0830.</span>';
+    return;
+  }
+  if (dateP !== null && !Array.isArray(dateP)) {
+    out.innerHTML = '<span class="erreur">Date invalide (format JJ-MM-AAAA).</span>';
+    return;
+  }
+
+  const off = decalageLocal(dateP);
+  const duree = Math.round(f - d);
+  const dureePlus = duree + PAUSE_MIN;
+
+  let html = '<table><tr><th>Compteurs</th><th>Décimal</th><th>Heures:min</th></tr>' +
+    ligneCompteur('Compteur de départ', d) +
+    ligneCompteur('Compteur de fin', f) +
+    ligneCompteur('Durée', duree, 'total') +
+    ligneCompteur('Durée + 18 min', dureePlus, 'total') +
+    '</table>';
+
+  html += '<table><tr><th>Heures (24 h)</th><th>UTC</th><th>Local (UTC+' + off + ')</th></tr>' +
+    ligneHeure('Mise en route', mer, off, 'moteur') +
+    ligneHeure('Départ', dep, off, 'vol') +
+    ligneHeure('Arrivée (départ + durée)', dep !== null ? dep + duree : null, off, 'vol') +
+    ligneHeure('Fin (mise en route + durée + 18 min)', mer !== null ? mer + dureePlus : null, off, 'moteur') +
+    '</table>';
+
+  out.innerHTML = html;
+}
+
+function choisirFormat(format) {
+  formatCompteur = format;
+
+  const decimalActif = format === 'decimal';
+  document.getElementById('formatDecimal')
+    .setAttribute('aria-pressed', String(decimalActif));
+  document.getElementById('formatHM')
+    .setAttribute('aria-pressed', String(!decimalActif));
+
+  const exemple = decimalActif
+    ? 'ex : 3560.93'
+    : 'ex : 3560:56, 3560.56 ou 3560,56';
+
+  document.getElementById('debut').placeholder = exemple;
+  document.getElementById('fin').placeholder = exemple;
+
+  calculer();
+}
+
+document.getElementById('formatDecimal')
+  .addEventListener('click', () => choisirFormat('decimal'));
+document.getElementById('formatHM')
+  .addEventListener('click', () => choisirFormat('hm'));
+
+(function () {
+  const n = new Date();
+  document.getElementById('date').value =
+    String(n.getDate()).padStart(2, '0') + '-' +
+    String(n.getMonth() + 1).padStart(2, '0') + '-' +
+    n.getFullYear();
+})();
+
+['debut', 'fin', 'miseEnRoute', 'depart', 'date', 'mode'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', calculer);
+  el.addEventListener('change', calculer);
+});
+</script>
+</body>
+</html>
