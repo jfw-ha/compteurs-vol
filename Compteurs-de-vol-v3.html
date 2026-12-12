@@ -59,19 +59,19 @@
   <div>
     <label for="miseEnRoute">Heure de mise en route (UTC, 24 h)</label>
     <input id="miseEnRoute" type="text" inputmode="numeric"
-           placeholder="Ex. 830, 08:30 ou 8.30" autocomplete="off">
+           placeholder="HH:MM, ex. 08:30" autocomplete="off">
   </div>
 
   <div>
     <label for="depart">Heure de départ (UTC, 24 h)</label>
     <input id="depart" type="text" inputmode="numeric"
-           placeholder="Ex. 915, 09:15 ou 9.15" autocomplete="off">
+           placeholder="HH:MM, ex. 09:15" autocomplete="off">
   </div>
 
   <div>
     <label for="date">Date (JJ-MM-AAAA)</label>
     <input id="date" type="text" inputmode="numeric"
-           placeholder="JJ-MM-AAAA" autocomplete="off">
+           placeholder="JJ-MM-AAAA, ex. 15-07-2025" autocomplete="off">
   </div>
 
   <div>
@@ -110,8 +110,8 @@ function parseCompteur(txt) {
   if (txt === '') return null;
 
   if (formatCompteur === 'hm') {
-    // En mode HHHH:MM, le point est également accepté comme séparateur.
-    const valeur = txt.replace('.', ':');
+    // En mode HHHH:MM, ":" "." et "," sont des séparateurs heures/minutes.
+    const valeur = txt.replace(/[.,]/g, ':');
     const p = valeur.split(':');
 
     if (p.length !== 2 || !/^\d+$/.test(p[0]) || !/^\d{1,2}$/.test(p[1])) {
@@ -138,21 +138,11 @@ function parseHeure(txt) {
   txt = txt.trim();
   if (txt === '') return null;
 
-  let h;
-  let m;
+  const r = /^(\d{1,2})[:.](\d{2})$/.exec(txt);
+  if (!r) return NaN;
 
-  // Saisie compacte : HMM ou HHMM, par exemple 830 ou 1230.
-  if (/^\d{3,4}$/.test(txt)) {
-    h = Number(txt.slice(0, -2));
-    m = Number(txt.slice(-2));
-  } else {
-    // Saisie avec séparateur : H:MM, HH:MM, H.MM ou HH.MM.
-    const r = /^(\d{1,2})[:.](\d{2})$/.exec(txt);
-    if (!r) return NaN;
-    h = Number(r[1]);
-    m = Number(r[2]);
-  }
-
+  const h = Number(r[1]);
+  const m = Number(r[2]);
   if (h > 23 || m > 59) return NaN;
   return h * 60 + m;
 }
@@ -161,7 +151,6 @@ function parseDate(txt) {
   txt = txt.trim();
   if (txt === '') return null;
 
-  // Le point, le tiret ou la barre oblique sépare les éléments de date.
   const r = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(txt);
   if (!r) return NaN;
 
@@ -196,7 +185,6 @@ function formatHeure(min) {
   const h = String(Math.floor(r / 60)).padStart(2, '0');
   const m = String(r % 60).padStart(2, '0');
   const j = jours === 0 ? '' : ' (' + (jours > 0 ? '+' : '') + jours + ' j)';
-
   return h + ':' + m + j;
 }
 
@@ -219,16 +207,17 @@ function decalageLocal(dateP) {
 }
 
 function ligneCompteur(libelle, min, cls) {
-  return '<tr' + (cls ? ' class="' + cls + '"' : '') +
-    '><td>' + libelle + '</td><td>' + decimal(min) +
-    '</td><td>' + formatHM(min) + '</td></tr>';
+  return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' +
+    libelle + '</td><td>' + decimal(min) + '</td><td>' +
+    formatHM(min) + '</td></tr>';
 }
 
 function ligneHeure(libelle, minUTC, off, cls) {
   const c = cls ? ' class="' + cls + '"' : '';
 
   if (minUTC === null) {
-    return '<tr' + c + '><td>' + libelle + '</td><td>—</td><td>—</td></tr>';
+    return '<tr' + c + '><td>' + libelle +
+      '</td><td>—</td><td>—</td></tr>';
   }
 
   return '<tr' + c + '><td>' + libelle + '</td><td>' +
@@ -263,7 +252,7 @@ function calculer() {
 
   if ((mer !== null && isNaN(mer)) || (dep !== null && isNaN(dep))) {
     out.innerHTML =
-      '<span class="erreur">Heure invalide. Essayez 830, 08:30 ou 8.30.</span>';
+      '<span class="erreur">Heure invalide (format HH:MM, le point est accepté).</span>';
     return;
   }
 
@@ -318,7 +307,7 @@ function choisirFormat(format) {
 
   const exemple = decimalActif
     ? 'Ex. 3560.93'
-    : 'Ex. 3560:56 ou 3560.56';
+    : 'Ex. 3560:56, 3560.56 ou 3560,56';
 
   document.getElementById('debut').placeholder = exemple;
   document.getElementById('fin').placeholder = exemple;
