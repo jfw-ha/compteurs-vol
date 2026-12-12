@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+
   <meta name="viewport"
         content="width=device-width, initial-scale=1,
         viewport-fit=cover">
@@ -14,16 +15,6 @@
   <title>Calcul de compteurs</title>
 
   <style>
-    :root {
-      --bleu: #1e4f8a;
-      --fond: #f5f7fa;
-      --bordure: #b8c4d0;
-      --bleu-clair: #d6e8fa;
-      --jaune-clair: #fff3c4;
-      --gris-clair: #e5edf5;
-      --erreur: #b00020;
-    }
-
     * {
       box-sizing: border-box;
     }
@@ -36,26 +27,25 @@
     body {
       margin: 0;
       padding:
-        max(16px, env(safe-area-inset-top))
-        max(16px, env(safe-area-inset-right))
-        max(16px, env(safe-area-inset-bottom))
-        max(16px, env(safe-area-inset-left));
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
 
       font-family: Arial, sans-serif;
       color: #17212b;
-      background: var(--fond);
+      background: #f5f7fa;
     }
 
     main {
-      width: 100%;
-      max-width: 1800px;
-      margin: 0 auto;
+      max-width: 1200px;
+      margin: auto;
     }
 
     h1 {
-      margin: 0 0 20px;
-      color: var(--bleu);
-      font-size: clamp(1.6rem, 3vw, 2.5rem);
+      color: #1e4f8a;
+      font-size: 1.8rem;
+      margin: 0 0 18px;
     }
 
     .champs {
@@ -68,7 +58,7 @@
       padding: 18px;
       background: white;
       border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 8px #00000014;
     }
 
     .champ {
@@ -82,77 +72,80 @@
       line-height: 1.3;
     }
 
+    label small {
+      font-weight: normal;
+    }
+
     input,
     select,
     button {
       width: 100%;
       min-height: 46px;
       padding: 10px;
-      border: 1px solid var(--bordure);
+      border: 1px solid #b8c4d0;
       border-radius: 7px;
       background: white;
       font: inherit;
       font-size: 16px;
     }
 
+    /*
+      inputmode="text" est également défini dans le HTML.
+      Il permet de saisir les caractères : , . et -
+    */
     input:focus,
     select:focus,
     button:focus {
-      outline: 3px solid rgba(30, 79, 138, 0.25);
-      border-color: var(--bleu);
+      outline: 3px solid #1e4f8a40;
+      border-color: #1e4f8a;
     }
 
     .boutons {
-      display: flex;
-      gap: 10px;
       margin-top: 16px;
     }
 
     button {
-      cursor: pointer;
-      background: var(--bleu);
+      max-width: 250px;
       color: white;
+      background: #1e4f8a;
       font-weight: bold;
-    }
-
-    button.secondaire {
-      background: #687786;
+      cursor: pointer;
     }
 
     #resultat {
       display: grid;
       grid-template-columns: repeat(
         auto-fit,
-        minmax(min(100%, 450px), 1fr)
+        minmax(min(100%, 420px), 1fr)
       );
-      gap: 20px;
+      gap: 18px;
       margin-top: 20px;
     }
 
     .bloc-resultat {
       overflow-x: auto;
+      padding: 12px;
       background: white;
       border-radius: 12px;
-      padding: 12px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 8px #00000014;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+      font-size: 1rem;
     }
 
     th,
     td {
-      border: 1px solid var(--bordure);
-      padding: 11px 9px;
+      border: 1px solid #b8c4d0;
+      padding: 10px 8px;
       text-align: center;
       white-space: nowrap;
     }
 
     th {
-      background: var(--gris-clair);
+      background: #e5edf5;
     }
 
     td:first-child {
@@ -166,17 +159,17 @@
     }
 
     tr.vol td {
-      background: var(--jaune-clair);
+      background: #fff3c4;
     }
 
     tr.moteur td {
-      background: var(--bleu-clair);
+      background: #d6e8fa;
     }
 
     .erreur {
       grid-column: 1 / -1;
-      padding: 15px;
-      color: var(--erreur);
+      padding: 14px;
+      color: #b00020;
       background: #ffebee;
       border: 1px solid #e0a5ad;
       border-radius: 8px;
@@ -184,7 +177,6 @@
     }
 
     .aide {
-      margin-top: 14px;
       color: #53616e;
       font-size: 0.9rem;
     }
@@ -198,10 +190,6 @@
         padding: 14px;
       }
 
-      .boutons {
-        flex-direction: column;
-      }
-
       th,
       td {
         padding: 9px 6px;
@@ -211,512 +199,272 @@
 </head>
 
 <body>
-<main>
-  <h1>Calcul de compteurs</h1>
+  <main>
+    <h1>Calcul de compteurs</h1>
 
-  <section class="champs">
-    <div class="champ">
-      <label for="debut">
-        Compteur de départ
-        <small>(décimal ou h:min)</small>
-      </label>
-      <input
-        id="debut"
-        type="text"
-        inputmode="decimal"
-        placeholder="Ex. 3560.93 ou 3560:56"
-        autocomplete="off">
+    <section class="champs">
+      <div class="champ">
+        <label for="debut">
+          Compteur de départ
+          <small>(décimal ou h:min)</small>
+        </label>
+
+        <input
+          id="debut"
+          type="text"
+          inputmode="text"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Ex. 3560.93 ou 3560:56">
+      </div>
+
+      <div class="champ">
+        <label for="fin">
+          Compteur de fin
+          <small>(décimal ou h:min)</small>
+        </label>
+
+        <input
+          id="fin"
+          type="text"
+          inputmode="text"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Ex. 3562.13 ou 3562:08">
+      </div>
+
+      <div class="champ">
+        <label for="miseEnRoute">
+          Heure de mise en route <small>(UTC)</small>
+        </label>
+
+        <input
+          id="miseEnRoute"
+          type="text"
+          inputmode="text"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="5"
+          placeholder="HH:MM">
+      </div>
+
+      <div class="champ">
+        <label for="depart">
+          Heure de départ <small>(UTC)</small>
+        </label>
+
+        <input
+          id="depart"
+          type="text"
+          inputmode="text"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="5"
+          placeholder="HH:MM">
+      </div>
+
+      <div class="champ">
+        <label for="date">Date</label>
+
+        <input
+          id="date"
+          type="text"
+          inputmode="text"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="10"
+          placeholder="JJ-MM-AAAA">
+      </div>
+
+      <div class="champ">
+        <label for="mode">Heure locale</label>
+
+        <select id="mode">
+          <option value="auto">Automatique selon la date</option>
+          <option value="1">Hiver : UTC+1</option>
+          <option value="2">Été : UTC+2</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="boutons">
+      <button id="effacer" type="button">
+        Effacer les données
+      </button>
     </div>
 
-    <div class="champ">
-      <label for="fin">
-        Compteur de fin
-        <small>(décimal ou h:min)</small>
-      </label>
-      <input
-        id="fin"
-        type="text"
-        inputmode="decimal"
-        placeholder="Ex. 3562.13 ou 3562:08"
-        autocomplete="off">
-    </div>
+    <div id="resultat"></div>
 
-    <div class="champ">
-      <label for="miseEnRoute">
-        Heure de mise en route
-        <small>(UTC)</small>
-      </label>
-      <input
-        id="miseEnRoute"
-        type="text"
-        inputmode="numeric"
-        placeholder="HH:MM"
-        maxlength="5"
-        autocomplete="off">
-    </div>
+    <p class="aide">
+      Formats acceptés : 3560.93, 3560:56, 08:30 ou 15-07-2025.
+    </p>
+  </main>
 
-    <div class="champ">
-      <label for="depart">
-        Heure de départ
-        <small>(UTC)</small>
-      </label>
-      <input
-        id="depart"
-        type="text"
-        inputmode="numeric"
-        placeholder="HH:MM"
-        maxlength="5"
-        autocomplete="off">
-    </div>
+  <script>
+    const PAUSE_MIN = 18;
 
-    <div class="champ">
-      <label for="date">Date</label>
-      <input
-        id="date"
-        type="text"
-        inputmode="numeric"
-        placeholder="JJ-MM-AAAA"
-        maxlength="10"
-        autocomplete="off">
-    </div>
+    const IDS = [
+      "debut",
+      "fin",
+      "miseEnRoute",
+      "depart",
+      "date",
+      "mode"
+    ];
 
-    <div class="champ">
-      <label for="mode">Heure locale</label>
-      <select id="mode">
-        <option value="auto">Automatique selon la date</option>
-        <option value="1">Hiver : UTC+1</option>
-        <option value="2">Été : UTC+2</option>
-      </select>
-    </div>
-  </section>
+    function parseCompteur(texte) {
+      texte = texte.trim().replace(",", ".");
 
-  <div class="boutons">
-    <button id="effacer" type="button">Effacer les données</button>
-  </div>
+      if (texte === "") {
+        return null;
+      }
 
-  <div id="resultat"></div>
+      if (texte.includes(":")) {
+        const morceaux = texte.split(":");
 
-  <p class="aide">
-    Les données sont sauvegardées uniquement dans ce navigateur.
-  </p>
-</main>
+        if (morceaux.length !== 2) {
+          return NaN;
+        }
 
-<script>
-  const PAUSE_MIN = 18;
+        const heures = parseFloat(morceaux[0]);
+        const minutes = parseFloat(morceaux[1]);
 
-  const IDS = [
-    "debut",
-    "fin",
-    "miseEnRoute",
-    "depart",
-    "date",
-    "mode"
-  ];
+        if (
+          isNaN(heures) ||
+          isNaN(minutes) ||
+          heures < 0 ||
+          minutes < 0 ||
+          minutes >= 60
+        ) {
+          return NaN;
+        }
 
-  function parseCompteur(texte) {
-    texte = texte.trim().replace(",", ".");
+        return heures * 60 + minutes;
+      }
 
-    if (texte === "") {
-      return null;
-    }
+      const heures = parseFloat(texte);
 
-    if (texte.includes(":")) {
-      const morceaux = texte.split(":");
-
-      if (morceaux.length !== 2) {
+      if (isNaN(heures) || heures < 0) {
         return NaN;
       }
 
-      const heures = parseFloat(morceaux[0]);
-      const minutes = parseFloat(morceaux[1]);
+      return heures * 60;
+    }
 
-      if (
-        isNaN(heures) ||
-        isNaN(minutes) ||
-        heures < 0 ||
-        minutes < 0 ||
-        minutes >= 60
-      ) {
+    function parseHeure(texte) {
+      texte = texte.trim();
+
+      if (texte === "") {
+        return null;
+      }
+
+      const resultat = /^(\d{1,2}):(\d{2})$/.exec(texte);
+
+      if (!resultat) {
+        return NaN;
+      }
+
+      const heures = Number(resultat[1]);
+      const minutes = Number(resultat[2]);
+
+      if (heures > 23 || minutes > 59) {
         return NaN;
       }
 
       return heures * 60 + minutes;
     }
 
-    const heures = parseFloat(texte);
+    function parseDate(texte) {
+      texte = texte.trim();
 
-    if (isNaN(heures) || heures < 0) {
-      return NaN;
-    }
-
-    return heures * 60;
-  }
-
-  function parseHeure(texte) {
-    texte = texte.trim();
-
-    if (texte === "") {
-      return null;
-    }
-
-    const resultat = /^(\d{1,2}):(\d{2})$/.exec(texte);
-
-    if (!resultat) {
-      return NaN;
-    }
-
-    const heures = Number(resultat[1]);
-    const minutes = Number(resultat[2]);
-
-    if (heures > 23 || minutes > 59) {
-      return NaN;
-    }
-
-    return heures * 60 + minutes;
-  }
-
-  function parseDate(texte) {
-    texte = texte.trim();
-
-    if (texte === "") {
-      return null;
-    }
-
-    const resultat =
-      /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(texte);
-
-    if (!resultat) {
-      return NaN;
-    }
-
-    const jour = Number(resultat[1]);
-    const mois = Number(resultat[2]);
-    const annee = Number(resultat[3]);
-
-    const date = new Date(Date.UTC(annee, mois - 1, jour));
-
-    if (
-      date.getUTCFullYear() !== annee ||
-      date.getUTCMonth() !== mois - 1 ||
-      date.getUTCDate() !== jour
-    ) {
-      return NaN;
-    }
-
-    return [annee, mois, jour];
-  }
-
-  function formatDecimal(minutes) {
-    return (minutes / 60).toFixed(2) + " h";
-  }
-
-  function formatDuree(minutes) {
-    minutes = Math.round(minutes);
-
-    const heures = Math.floor(minutes / 60);
-    const minutesRestantes = String(minutes % 60).padStart(2, "0");
-
-    return heures + " h " + minutesRestantes + " min";
-  }
-
-  function formatHeure(minutes) {
-    minutes = Math.round(minutes);
-
-    const jours = Math.floor(minutes / 1440);
-    const reste = ((minutes % 1440) + 1440) % 1440;
-
-    const heures = String(Math.floor(reste / 60)).padStart(2, "0");
-    const minutesRestantes = String(reste % 60).padStart(2, "0");
-
-    const indicationJour =
-      jours === 0
-        ? ""
-        : " (" + (jours > 0 ? "+" : "") + jours + " j)";
-
-    return heures + ":" + minutesRestantes + indicationJour;
-  }
-
-  function dernierDimancheUTC(annee, mois) {
-    const date = new Date(
-      Date.UTC(annee, mois + 1, 0, 1, 0, 0)
-    );
-
-    date.setUTCDate(date.getUTCDate() - date.getUTCDay());
-
-    return date.getTime();
-  }
-
-  function decalageLocal(dateParts) {
-    const mode = document.getElementById("mode").value;
-
-    if (mode !== "auto") {
-      return Number(mode);
-    }
-
-    if (!dateParts) {
-      return 1;
-    }
-
-    const annee = dateParts[0];
-    const mois = dateParts[1];
-    const jour = dateParts[2];
-
-    const dateActuelle = Date.UTC(
-      annee,
-      mois - 1,
-      jour,
-      12,
-      0,
-      0
-    );
-
-    const debutEte = dernierDimancheUTC(annee, 2);
-    const finEte = dernierDimancheUTC(annee, 9);
-
-    return dateActuelle >= debutEte &&
-           dateActuelle < finEte
-      ? 2
-      : 1;
-  }
-
-  function ligneCompteur(nom, minutes, classe = "") {
-    return `
-      <tr class="${classe}">
-        <td>${nom}</td>
-        <td>${formatDecimal(minutes)}</td>
-        <td>${formatDuree(minutes)}</td>
-      </tr>
-    `;
-  }
-
-  function ligneHeure(nom, heureUTC, decalage, classe = "") {
-    if (heureUTC === null) {
-      return `
-        <tr class="${classe}">
-          <td>${nom}</td>
-          <td>—</td>
-          <td>—</td>
-        </tr>
-      `;
-    }
-
-    return `
-      <tr class="${classe}">
-        <td>${nom}</td>
-        <td>${formatHeure(heureUTC)}</td>
-        <td>${formatHeure(heureUTC + decalage * 60)}</td>
-      </tr>
-    `;
-  }
-
-  function afficherErreur(message) {
-    document.getElementById("resultat").innerHTML =
-      `<div class="erreur">${message}</div>`;
-  }
-
-  function calculer() {
-    sauvegarder();
-
-    const debut = parseCompteur(
-      document.getElementById("debut").value
-    );
-
-    const fin = parseCompteur(
-      document.getElementById("fin").value
-    );
-
-    const miseEnRoute = parseHeure(
-      document.getElementById("miseEnRoute").value
-    );
-
-    const depart = parseHeure(
-      document.getElementById("depart").value
-    );
-
-    const dateParts = parseDate(
-      document.getElementById("date").value
-    );
-
-    const resultat = document.getElementById("resultat");
-
-    if (debut === null || fin === null) {
-      resultat.innerHTML = "";
-      return;
-    }
-
-    if (isNaN(debut) || isNaN(fin)) {
-      afficherErreur(
-        "Compteur invalide. Les minutes doivent être comprises entre 00 et 59."
-      );
-      return;
-    }
-
-    if (fin < debut) {
-      afficherErreur(
-        "Le compteur de fin est inférieur au compteur de départ."
-      );
-      return;
-    }
-
-    if (
-      (miseEnRoute !== null && isNaN(miseEnRoute)) ||
-      (depart !== null && isNaN(depart))
-    ) {
-      afficherErreur(
-        "Heure invalide. Utilisez le format HH:MM."
-      );
-      return;
-    }
-
-    if (dateParts !== null && !Array.isArray(dateParts)) {
-      afficherErreur(
-        "Date invalide. Utilisez le format JJ-MM-AAAA."
-      );
-      return;
-    }
-
-    const decalage = decalageLocal(dateParts);
-    const duree = Math.round(fin - debut);
-    const dureeAvecPause = duree + PAUSE_MIN;
-
-    const tableauCompteurs = `
-      <div class="bloc-resultat">
-        <table>
-          <thead>
-            <tr>
-              <th>Compteurs</th>
-              <th>Décimal</th>
-              <th>Heures:min</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ligneCompteur("Compteur de départ", debut)}
-            ${ligneCompteur("Compteur de fin", fin)}
-            ${ligneCompteur("Durée", duree, "total")}
-            ${ligneCompteur(
-              "Durée + 18 min",
-              dureeAvecPause,
-              "total"
-            )}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    const tableauHeures = `
-      <div class="bloc-resultat">
-        <table>
-          <thead>
-            <tr>
-              <th>Heures</th>
-              <th>UTC</th>
-              <th>Local UTC+${decalage}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ligneHeure(
-              "Mise en route",
-              miseEnRoute,
-              decalage,
-              "moteur"
-            )}
-
-            ${ligneHeure(
-              "Départ",
-              depart,
-              decalage,
-              "vol"
-            )}
-
-            ${ligneHeure(
-              "Arrivée",
-              depart === null ? null : depart + duree,
-              decalage,
-              "vol"
-            )}
-
-            ${ligneHeure(
-              "Fin",
-              miseEnRoute === null
-                ? null
-                : miseEnRoute + dureeAvecPause,
-              decalage,
-              "moteur"
-            )}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    resultat.innerHTML = tableauCompteurs + tableauHeures;
-  }
-
-  function sauvegarder() {
-    IDS.forEach(function(id) {
-      const element = document.getElementById(id);
-
-      if (element) {
-        localStorage.setItem(
-          "compteurs_" + id,
-          element.value
-        );
+      if (texte === "") {
+        return null;
       }
-    });
-  }
 
-  function restaurer() {
-    IDS.forEach(function(id) {
-      const valeur = localStorage.getItem("compteurs_" + id);
-      const element = document.getElementById(id);
+      const resultat =
+        /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(texte);
 
-      if (valeur !== null && element) {
-        element.value = valeur;
+      if (!resultat) {
+        return NaN;
       }
-    });
-  }
 
-  function definirDateDuJour() {
-    const champDate = document.getElementById("date");
+      const jour = Number(resultat[1]);
+      const mois = Number(resultat[2]);
+      const annee = Number(resultat[3]);
 
-    if (champDate.value !== "") {
-      return;
+      const date = new Date(Date.UTC(annee, mois - 1, jour));
+
+      if (
+        date.getUTCFullYear() !== annee ||
+        date.getUTCMonth() !== mois - 1 ||
+        date.getUTCDate() !== jour
+      ) {
+        return NaN;
+      }
+
+      return [annee, mois, jour];
     }
 
-    const date = new Date();
+    function formatDecimal(minutes) {
+      return (minutes / 60).toFixed(2) + " h";
+    }
 
-    champDate.value =
-      String(date.getDate()).padStart(2, "0") + "-" +
-      String(date.getMonth() + 1).padStart(2, "0") + "-" +
-      date.getFullYear();
-  }
+    function formatDuree(minutes) {
+      minutes = Math.round(minutes);
 
-  IDS.forEach(function(id) {
-    const element = document.getElementById(id);
+      const heures = Math.floor(minutes / 60);
+      const reste = String(minutes % 60).padStart(2, "0");
 
-    element.addEventListener("input", calculer);
-    element.addEventListener("change", calculer);
-  });
+      return heures + " h " + reste + " min";
+    }
 
-  document
-    .getElementById("effacer")
-    .addEventListener("click", function() {
-      IDS.forEach(function(id) {
-        localStorage.removeItem("compteurs_" + id);
+    function formatHeure(minutes) {
+      minutes = Math.round(minutes);
 
-        const element = document.getElementById(id);
+      const jours = Math.floor(minutes / 1440);
+      const reste = ((minutes % 1440) + 1440) % 1440;
 
-        if (element) {
-          element.value = "";
-        }
-      });
+      const heures = String(Math.floor(reste / 60)).padStart(2, "0");
+      const mins = String(reste % 60).padStart(2, "0");
 
-      definirDateDuJour();
-      document.getElementById("resultat").innerHTML = "";
-    });
+      const suffixe =
+        jours === 0
+          ? ""
+          : " (" + (jours > 0 ? "+" : "") + jours + " j)";
 
-  restaurer();
-  definirDateDuJour();
-  calculer();
-</script>
-</body>
-</html>
+      return heures + ":" + mins + suffixe;
+    }
+
+    function dernierDimancheUTC(annee, mois) {
+      const date = new Date(
+        Date.UTC(annee, mois + 1, 0, 1, 0, 0)
+      );
+
+      date.setUTCDate(date.getUTCDate() - date.getUTCDay());
+
+      return date.getTime();
+    }
+
+    function decalageLocal(dateParts) {
+      const mode = document.getElementById("mode").value;
+
+      if (mode !== "auto") {
+        return Number(mode);
+      }
+
+      if (!dateParts) {
+        return 1;
+      }
+
+      const annee = dateParts[0];
+      const mois = dateParts[1];
+      const jour = dateParts[2];
+
+      const dateUTC = Date.UTC(
+        annee,
+        mois - 1,
